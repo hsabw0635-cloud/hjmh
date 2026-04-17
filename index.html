@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>نظام الحضور الذكي | المطور محمد باسم</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%);
+            min-height: 100vh;
+        }
+
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(10, 15, 30, 0.98) 0%, rgba(15, 23, 42, 0.95) 100%);
+            backdrop-filter: blur(2px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .login-screen.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+
+        .login-container {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(59,130,246,0.3);
+            border-radius: 40px;
+            padding: 40px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        .cyber-icon {
+            text-align: center;
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        .login-container h1 {
+            text-align: center;
+            color: white;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sub {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 25px;
+            font-size: 0.85rem;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid #334155;
+            border-radius: 30px;
+            color: white;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 15px rgba(59,130,246,0.3);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            border: none;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .login-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 25px -5px #3b82f6;
+        }
+
+        .error-msg {
+            color: #f87171;
+            text-align: center;
+            margin-top: 12px;
+            display: none;
+            font-size: 0.85rem;
+        }
+
+        .main-app {
+            display: none;
+            padding: 15px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .main-app.active {
+            display: block;
+        }
+
+        .header {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(12px);
+            border-radius: 25px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 1.3rem;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .status-card {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            padding: 8px 18px;
+            border-radius: 25px;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: rgba(255,255,255,0.05);
+            border: none;
+            padding: 10px 22px;
+            border-radius: 35px;
+            color: #94a3b8;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            box-shadow: 0 5px 15px rgba(59,130,246,0.4);
+        }
+
+        .section {
+            display: none;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 25px;
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+
+        .section.active {
+            display: block;
+            animation: fade 0.4s ease;
+        }
+
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(15px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin: 0 auto 20px;
+            border-radius: 25px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            background: #000;
+            border: 2px solid #3b82f6;
+        }
+
+        video, #overlayCanvas, #regCanvasDisplay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .btn {
+            padding: 10px 22px;
+            border-radius: 35px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 4px;
+            font-size: 0.85rem;
+        }
+
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-success { background: #22c55e; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-warning { background: #f59e0b; color: white; }
+        .btn-info { background: #06b6d4; color: white; }
+        .btn-secondary { background: #8b5cf6; color: white; }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .student-card {
+            background: rgba(15,23,42,0.8);
+            border-radius: 22px;
+            padding: 18px;
+            text-align: center;
+            border: 1px solid #334155;
+            transition: 0.2s;
+        }
+
+        .student-card:hover {
+            transform: translateY(-3px);
+            border-color: #3b82f6;
+        }
+
+        .student-img {
+            width: 95px;
+            height: 95px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 12px;
+            border: 3px solid #3b82f6;
+            background: #1e293b;
+        }
+
+        .student-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .student-info {
+            color: #94a3b8;
+            margin: 6px 0;
+            font-size: 0.8rem;
+        }
+
+        .log-list {
+            max-height: 320px;
+            overflow-y: auto;
+            padding-left: 5px;
+        }
+
+        .log-item {
+            background: rgba(255,255,255,0.05);
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 16px;
+            border-right: 4px solid #22c55e;
+            font-size: 0.85rem;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 45px;
+            z-index: 10000;
+            display: none;
+            border-left: 4px solid #22c55e;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+            flex-direction: column;
+            display: none;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #3b82f6;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        #regCanvasDisplay {
+            display: none;
+        }
+
+        .info-box {
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid #22c55e;
+            border-radius: 18px;
+            padding: 12px;
+            margin-bottom: 18px;
+            text-align: center;
+            color: #22c55e;
+            font-size: 0.85rem;
+        }
+
+        .firebase-badge {
+            background: #ffa000;
+            color: #1a1a2e;
+            padding: 3px 10px;
+            border-radius: 18px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .role-badge {
+            background: #8b5cf6;
+            padding: 3px 10px;
+            border-radius: 18px;
+            font-size: 0.7rem;
+        }
+
+        .share-link {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            word-break: break-all;
+            color: #60a5fa;
+        }
+
+        .teachers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .teacher-card {
+            background: rgba(15,23,42,0.8);
+            border-radius: 20px;
+            padding: 15px;
+            border: 1px solid #334155;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        @media (max-width: 600px) {
+            .section { padding: 18px; }
+            .btn { padding: 8px 16px; font-size: 0.75rem; }
+            .tab-btn { padding: 8px 16px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen">
+    <div class="login-container">
+        <div class="cyber-icon">🛡️</div>
+        <h1>نظام الحضور الذكي</h1>
+        <div class="sub">المطور: محمد باسم | ☁️ قاعدة بيانات سحابية</div>
+        
+        <div class="input-group">
+            <input type="text" id="username" placeholder="اسم المستخدم">
+        </div>
+        <div class="input-group">
+            <input type="password" id="password" placeholder="كلمة المرور">
+        </div>
+        <button class="login-btn" onclick="login()">دخول آمن 🔐</button>
+        <div class="error-msg" id="loginError">بيانات دخول غير صحيحة</div>
+        
+        <div class="share-link" id="shareLinkBox">
+            🔗 <strong>رابط النظام:</strong> <span id="currentUrl"></span>
+        </div>
+    </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <h3 style="color:white; margin-top:15px; font-size:1rem;">جاري الاتصال بـ Firebase وتحميل البيانات...</h3>
+</div>
+
+<div class="main-app" id="mainApp">
+    <div class="header">
+        <h1>🛡️ نظام الحضور الذكي | <span class="firebase-badge">☁️ Firebase سحابي</span> <span id="roleDisplay" class="role-badge" style="margin-right:8px;"></span></h1>
+        <button class="logout-btn" onclick="logout()">تسجيل الخروج 🚪</button>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-card">📷 الحالة: <span id="camStatus">غير نشطة</span></div>
+        <div class="status-card">👥 وجوه مكتشفة: <span id="faceCount">0</span></div>
+        <div class="status-card">✅ حضور اليوم: <span id="todayCount">0</span></div>
+        <div class="status-card">📚 إجمالي المسجلين: <span id="totalStudents">0</span></div>
+        <div class="status-card">🎯 دقة التعرف: 55%</div>
+        <div class="status-card">☁️ <span id="firebaseStatus">✅ متصل</span></div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="showSection('attendanceTab')">📸 تسجيل الحضور</button>
+        <button class="tab-btn" id="registerTabBtn" onclick="showSection('registerTab')" style="display:none;">➕ تسجيل طالب</button>
+        <button class="tab-btn" id="teachersTabBtn" onclick="showSection('teachersTab')" style="display:none;">👨‍🏫 حسابات الأساتذة</button>
+        <button class="tab-btn" onclick="showSection('studentsTab')">👥 الطلاب المسجلين</button>
+        <button class="tab-btn" onclick="showSection('logsTab')">📋 سجل الحضور</button>
+    </div>
+
+    <div id="attendanceTab" class="section active">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+            <div class="status-card">🤖 التسجيل التلقائي: <span id="autoModeText">مفعل</span></div>
+            <button class="btn btn-warning" onclick="toggleAutoMode()">🔄 تبديل الوضع</button>
+            <button class="btn btn-primary" onclick="startAttendanceCamera()">▶️ تشغيل الكاميرا</button>
+            <button class="btn btn-danger" onclick="stopAttendanceCamera()">⏹️ إيقاف</button>
+            <button class="btn btn-secondary" onclick="switchAttendanceCamera()">🔄 قلب الكاميرا</button>
+            <button class="btn btn-success" onclick="exportAttendanceExcel()">📥 تصدير إكسل</button>
+            <button class="btn btn-info" onclick="syncFromFirebase()" style="background:#ffa000;">🔄 مزامنة</button>
+            <button class="btn btn-danger" id="deleteAllAttendanceBtn" onclick="deleteAllAttendanceOnly()" style="display:none; background:#dc2626;">🗑️ حذف جميع الحضور</button>
+        </div>
+        
+        <div class="info-box">
+            ✅ <strong>نظام التعريف السحابي:</strong> يتم مقارنة الوجه مع الطلاب المسجلين في Firebase. جميع المستخدمين يشتركون في نفس قاعدة البيانات!<br>
+            📌 <strong>مشاركة الرابط:</strong> يمكنك مشاركة هذا الرابط مع الأساتذة والطلاب، وسيرون نفس البيانات!
+        </div>
+        
+        <div class="camera-container">
+            <video id="attendanceVideo" autoplay muted playsinline></video>
+            <canvas id="overlayCanvas"></canvas>
+        </div>
+        <div class="log-list" id="recentLogsList">
+            <div style="text-align:center; color:#64748b; padding:25px;">✨ سيظهر آخر تسجيلات الحضور هنا</div>
+        </div>
+    </div>
+
+    <div id="registerTab" class="section">
+        <h3 style="color:white; margin-bottom:18px;">📸 تسجيل طالب جديد في قاعدة البيانات السحابية</h3>
+        <div class="info-box">
+            📌 <strong>تنبيه مهم:</strong> الطالب المسجل هنا سيظهر لجميع المستخدمين (المدير، الأساتذة، والطلاب) عند فتحهم للرابط!
+        </div>
+        <div class="camera-container" style="max-width:450px;">
+            <video id="regVideo" autoplay muted playsinline></video>
+            <canvas id="regCanvasDisplay"></canvas>
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="startRegCamera()">تشغيل الكاميرا</button>
+            <button class="btn btn-secondary" onclick="switchRegCamera()">🔄 قلب الكاميرا</button>
+            <button class="btn btn-success" id="captureBtn" disabled onclick="captureStudentFace()">📸 التقاط الوجه</button>
+            <button class="btn btn-warning" id="retakeBtn" disabled onclick="retakePhoto()">🔄 إعادة</button>
+        </div>
+        <div style="background:#0f172a; padding:20px; border-radius:25px;">
+            <input type="text" id="studentName" placeholder="الاسم الكامل" style="width:100%; padding:12px; margin-bottom:12px; border-radius:25px; border:none; background:#1e293b; color:white;">
+            <select id="studentStage" style="width:100%; padding:12px; margin-bottom:12px; border-radius:25px; background:#1e293b; color:white;">
+                <option value="">المرحلة</option>
+                <option>الأولى</option><option>الثانية</option><option>الثالثة</option><option>الرابعة</option>
+            </select>
+            <select id="studentShift" style="width:100%; padding:12px; margin-bottom:18px; border-radius:25px; background:#1e293b; color:white;">
+                <option value="">نوع الدوام</option><option>صباحي</option><option>مسائي</option>
+            </select>
+            <button class="btn btn-success" id="saveStudentBtn" disabled onclick="saveNewStudentToFirebase()" style="width:100%">💾 حفظ في Firebase (يظهر للجميع)</button>
+        </div>
+    </div>
+
+    <!-- Teachers Management Tab -->
+    <div id="teachersTab" class="section">
+        <h3 style="color:white; margin-bottom:18px;">👨‍🏫 إنشاء حساب أستاذ جديد</h3>
+        <div class="info-box">
+            📌 <strong>إضافة أساتذة:</strong> يمكنك إنشاء حسابات للأساتذة ليتمكنوا من تسجيل حضور الطلاب.
+        </div>
+        <div style="background:#0f172a; padding:20px; border-radius:25px; margin-bottom:25px;">
+            <input type="text" id="teacherUsername" placeholder="اسم المستخدم للأستاذ" style="width:100%; padding:12px; margin-bottom:12px; border-radius:25px; border:none; background:#1e293b; color:white;">
+            <input type="password" id="teacherPassword" placeholder="كلمة المرور" style="width:100%; padding:12px; margin-bottom:12px; border-radius:25px; border:none; background:#1e293b; color:white;">
+            <input type="text" id="teacherSubject" placeholder="المادة" style="width:100%; padding:12px; margin-bottom:18px; border-radius:25px; border:none; background:#1e293b; color:white;">
+            <button class="btn btn-success" onclick="createTeacherAccount()" style="width:100%">➕ إنشاء حساب أستاذ</button>
+        </div>
+        <h4 style="color:white; margin:15px 0 10px;">📋 قائمة الأساتذة المسجلين</h4>
+        <div id="teachersListContainer" class="teachers-grid">
+            <div style="text-align:center; color:#94a3b8;">جاري التحميل...</div>
+        </div>
+    </div>
+
+    <div id="studentsTab" class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 8px;">
+            <h3 style="color:white; font-size:1.2rem;">📋 الطلاب المسجلين في Firebase</h3>
+            <div>
+                <button class="btn btn-info" onclick="loadStudentsFromFirebase()">🔄 تحديث</button>
+                <button class="btn btn-danger" id="deleteAllBtn" onclick="clearAllStudents()" style="background:#dc2626; display:none;">⚠️ حذف الكل</button>
+            </div>
+        </div>
+        <div class="students-grid" id="studentsGridContainer">
+            <div style="text-align:center; color:#94a3b8;">جاري التحميل من Firebase...</div>
+        </div>
+    </div>
+
+    <div id="logsTab" class="section">
+        <h3 style="color:white; margin-bottom:18px; font-size:1.2rem;">📜 سجل الحضور (محفوظ في Firebase)</h3>
+        <div class="log-list" id="fullLogsList">
+            <div style="text-align:center; color:#64748b; padding:25px;">✨ جاري التحميل...</div>
+        </div>
+    </div>
+</div>
+
+<div class="notification" id="notificationMsg"></div>
+
+<script>
+    // Firebase Configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyDpaVNovn_7_ay_WKm7PaqTgRnkzpAGcGE",
+        authDomain: "test33-ab501.firebaseapp.com",
+        databaseURL: "https://test33-ab501-default-rtdb.firebaseio.com",
+        projectId: "test33-ab501",
+        storageBucket: "test33-ab501.firebasestorage.app",
+        messagingSenderId: "539712790457",
+        appId: "1:539712790457:web:5e0736a7aae79985d2e068",
+        measurementId: "G-ZXXCHB5367"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    
+    document.getElementById('currentUrl').innerText = window.location.href;
+    
+    // System variables
+    const MATCH_THRESHOLD = 0.55;
+    let currentUserRole = null;
+    let currentTeacherData = null;
+    let studentsDB = [];
+    let attendanceRecords = [];
+    let modelsLoaded = false;
+    let autoAttendance = true;
+    let currentAttendanceStream = null;
+    let regStream = null;
+    let capturedDescriptor = null;
+    let capturedImageData = null;
+    let processingFrame = false;
+    let attendanceVideoElem = null;
+    let overlayCtx = null;
+    let lastAttendanceTime = {};
+    let knownDescriptors = [];
+    let teachersDB = [];
+    
+    // Camera facing mode variables
+    let currentAttendanceFacingMode = "user";
+    let currentRegFacingMode = "user";
+
+    // Load teachers from Firebase
+    async function loadTeachersFromFirebase() {
+        try {
+            const snapshot = await database.ref('teachers').once('value');
+            const data = snapshot.val();
+            if(data) {
+                teachersDB = Object.values(data);
+                renderTeachersList();
+            } else {
+                teachersDB = [];
+                renderTeachersList();
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    function renderTeachersList() {
+        const container = document.getElementById('teachersListContainer');
+        if(!teachersDB.length) {
+            container.innerHTML = '<div style="text-align:center; color:#94a3b8;">📭 لا يوجد أساتذة مسجلون</div>';
+            return;
+        }
+        container.innerHTML = teachersDB.map(t => `
+            <div class="teacher-card">
+                <div class="student-name">👨‍🏫 ${t.username}</div>
+                <div class="student-info">📖 المادة: ${t.subject}</div>
+                <div class="student-info">🔑 كلمة المرور: ${t.password}</div>
+                <button class="btn btn-danger" style="margin-top:10px; padding:5px 14px; font-size:0.75rem;" onclick="deleteTeacher('${t.id}')">🗑️ حذف</button>
+            </div>
+        `).join('');
+    }
+
+    async function createTeacherAccount() {
+        if(currentUserRole !== 'admin') { showNotif("⚠️ فقط المدير يمكنه إنشاء حسابات"); return; }
+        const username = document.getElementById('teacherUsername').value.trim();
+        const password = document.getElementById('teacherPassword').value.trim();
+        const subject = document.getElementById('teacherSubject').value.trim();
+        if(!username || !password || !subject) { showNotif("⚠️ الرجاء تعبئة جميع الحقول"); return; }
+        
+        if(teachersDB.some(t => t.username === username)) {
+            showNotif("⚠️ اسم المستخدم موجود مسبقاً");
+            return;
+        }
+        
+        const newTeacher = {
+            id: `teacher_${Date.now()}`,
+            username: username,
+            password: password,
+            subject: subject,
+            role: 'teacher',
+            createdAt: new Date().toISOString()
+        };
+        try {
+            await database.ref('teachers').push(newTeacher);
+            showNotif(`✅ تم إنشاء حساب للأستاذ ${username}`);
+            document.getElementById('teacherUsername').value = '';
+            document.getElementById('teacherPassword').value = '';
+            document.getElementById('teacherSubject').value = '';
+            await loadTeachersFromFirebase();
+        } catch(e) { showNotif("⚠️ فشل إنشاء الحساب"); }
+    }
+
+    async function deleteTeacher(id) {
+        if(currentUserRole !== 'admin') return;
+        const teacher = teachersDB.find(t => t.id === id);
+        if(confirm(`⚠️ حذف حساب الأستاذ ${teacher?.username}؟`)) {
+            const snapshot = await database.ref('teachers').once('value');
+            const data = snapshot.val();
+            for(let key in data) {
+                if(data[key].id === id) {
+                    await database.ref(`teachers/${key}`).remove();
+                    break;
+                }
+            }
+            await loadTeachersFromFirebase();
+            showNotif(`🗑️ تم حذف ${teacher?.username}`);
+        }
+    }
+
+    async function login() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        
+        if(username === 'h' && password === '123') {
+            currentUserRole = 'admin';
+            currentTeacherData = null;
+            localStorage.setItem('attendance_logged', 'true');
+            localStorage.setItem('userRole', 'admin');
+            localStorage.setItem('teacherData', JSON.stringify(null));
+            completeLogin('admin', 'مدير النظام');
+            return;
+        }
+        
+        try {
+            const snapshot = await database.ref('teachers').once('value');
+            const data = snapshot.val();
+            let teacherFound = null;
+            if(data) {
+                const teachers = Object.values(data);
+                teacherFound = teachers.find(t => t.username === username && t.password === password);
+            }
+            
+            if(teacherFound) {
+                currentUserRole = 'teacher';
+                currentTeacherData = teacherFound;
+                localStorage.setItem('attendance_logged', 'true');
+                localStorage.setItem('userRole', 'teacher');
+                localStorage.setItem('teacherData', JSON.stringify(teacherFound));
+                completeLogin('teacher', `أستاذ (${teacherFound.subject})`);
+                return;
+            }
+        } catch(e) {
+            console.error("خطأ في التحقق من حساب الأستاذ:", e);
+        }
+        
+        document.getElementById('loginError').style.display = 'block';
+        setTimeout(()=> document.getElementById('loginError').style.display='none', 2000);
+    }
+    
+    function completeLogin(role, displayName) {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.add('active');
+        document.getElementById('roleDisplay').innerText = displayName;
+        
+        if(role === 'admin') {
+            document.getElementById('registerTabBtn').style.display = 'inline-block';
+            document.getElementById('teachersTabBtn').style.display = 'inline-block';
+            document.getElementById('deleteAllBtn').style.display = 'inline-block';
+            document.getElementById('deleteAllAttendanceBtn').style.display = 'inline-block';
+        } else {
+            document.getElementById('registerTabBtn').style.display = 'none';
+            document.getElementById('teachersTabBtn').style.display = 'none';
+            document.getElementById('deleteAllBtn').style.display = 'none';
+            document.getElementById('deleteAllAttendanceBtn').style.display = 'none';
+        }
+        
+        document.getElementById('firebaseStatus').innerHTML = '✅ متصل';
+        initModels();
+        loadStudentsFromFirebase();
+        loadAttendanceFromFirebase();
+        if(role === 'admin') {
+            loadTeachersFromFirebase();
+        }
+    }
+    
+    async function loadStudentsFromFirebase() {
+        try {
+            const snapshot = await database.ref('students').once('value');
+            const data = snapshot.val();
+            if(data) {
+                studentsDB = Object.values(data);
+                buildKnownDescriptors();
+                refreshStudentsList();
+                updateTotalStudents();
+                showNotif(`✅ تم تحميل ${studentsDB.length} طالب من Firebase`);
+            } else {
+                studentsDB = [];
+                knownDescriptors = [];
+                refreshStudentsList();
+                updateTotalStudents();
+            }
+        } catch(error) { console.error("خطأ:", error); showNotif("⚠️ خطأ في الاتصال بـ Firebase"); }
+    }
+
+    async function loadAttendanceFromFirebase() {
+        try {
+            const snapshot = await database.ref('attendance').once('value');
+            const data = snapshot.val();
+            if(data) {
+                attendanceRecords = Object.values(data);
+                updateTodayCount();
+                updateFullLogs();
+                updateRecentLogs();
+            } else { attendanceRecords = []; }
+        } catch(error) { console.error("خطأ:", error); }
+    }
+
+    async function saveStudentToFirebase(student) {
+        try {
+            const newRef = database.ref('students').push();
+            await newRef.set(student);
+            showNotif(`✅ تم حفظ ${student.name} في Firebase - سيظهر لجميع المستخدمين`);
+            await loadStudentsFromFirebase();
+            return true;
+        } catch(error) { showNotif("⚠️ فشل حفظ الطالب"); return false; }
+    }
+
+    async function saveAttendanceToFirebase(record) {
+        try { await database.ref('attendance').push().set(record); return true; } catch(e) { return false; }
+    }
+
+    async function deleteAllStudentsFromFirebase() {
+        if(currentUserRole !== 'admin') return;
+        try { await database.ref('students').remove(); showNotif("🗑️ تم حذف جميع الطلاب"); studentsDB = []; knownDescriptors = []; refreshStudentsList(); updateTotalStudents(); } catch(e) {}
+    }
+
+    async function deleteAllAttendanceOnly() {
+        if(currentUserRole !== 'admin') { showNotif("⚠️ فقط المدير يمكنه حذف سجل الحضور"); return; }
+        if(confirm("⚠️ تحذير: هل أنت متأكد من حذف جميع سجلات الحضور؟ لا يمكن التراجع عن هذا الإجراء!")) {
+            try {
+                await database.ref('attendance').remove();
+                attendanceRecords = [];
+                updateTodayCount();
+                updateFullLogs();
+                updateRecentLogs();
+                showNotif("🗑️ تم حذف جميع سجلات الحضور بنجاح");
+            } catch(e) {
+                showNotif("⚠️ فشل حذف سجلات الحضور");
+            }
+        }
+    }
+
+    async function deleteAllAttendanceFromFirebase() {
+        if(currentUserRole !== 'admin') return;
+        try { await database.ref('attendance').remove(); attendanceRecords = []; updateTodayCount(); updateFullLogs(); updateRecentLogs(); showNotif("🗑️ تم حذف سجل الحضور"); } catch(e) {}
+    }
+
+    function buildKnownDescriptors() {
+        knownDescriptors = [];
+        for(let student of studentsDB) {
+            if(student.descriptor && student.descriptor.length === 128) {
+                knownDescriptors.push({
+                    id: student.id, name: student.name, stage: student.stage, shift: student.shift, descriptor: new Float32Array(student.descriptor)
+                });
+            }
+        }
+    }
+
+    function recognizeFace(faceDescriptor) {
+        if(!faceDescriptor || knownDescriptors.length === 0) return { recognized: false, student: null, similarity: 0 };
+        let bestMatch = null, bestSimilarity = 0;
+        for(const known of knownDescriptors) {
+            let distance = 0;
+            for(let i = 0; i < 128; i++) distance += Math.pow(faceDescriptor[i] - known.descriptor[i], 2);
+            distance = Math.sqrt(distance);
+            let similarity = Math.max(0, 1 - (distance / 1.2));
+            if(similarity > bestSimilarity && similarity >= MATCH_THRESHOLD) { bestSimilarity = similarity; bestMatch = known; }
+        }
+        if(bestMatch) return { recognized: true, student: bestMatch, similarity: bestSimilarity };
+        return { recognized: false, student: null, similarity: bestSimilarity };
+    }
+
+    function updateTotalStudents() { document.getElementById('totalStudents').innerText = studentsDB.length; }
+    function updateTodayCount() { const todayStr = new Date().toLocaleDateString('ar-EG'); const count = attendanceRecords.filter(rec => rec.dateStr === todayStr).length; document.getElementById('todayCount').innerText = count; }
+    function updateFullLogs() { const container = document.getElementById('fullLogsList'); if(!attendanceRecords.length) { container.innerHTML = '<div style="text-align:center; color:#64748b; padding:25px;">✨ لا توجد سجلات حضور بعد</div>'; return; } const recentLogs = [...attendanceRecords].reverse().slice(0, 50); container.innerHTML = recentLogs.map(rec => `<div class="log-item"><strong>👤 ${rec.studentName}</strong> - 🕒 ${rec.time} - 📅 ${rec.dateStr}<br><small>📚 ${rec.stage || 'غير محدد'} | 🕐 ${rec.shift || 'غير محدد'}</small></div>`).join(''); }
+    function updateRecentLogs() { const container = document.getElementById('recentLogsList'); if(!attendanceRecords.length) { container.innerHTML = '<div style="text-align:center; color:#64748b; padding:25px;">✨ سيظهر آخر تسجيلات الحضور هنا</div>'; return; } const recent = [...attendanceRecords].reverse().slice(0, 10); container.innerHTML = recent.map(rec => `<div class="log-item"><strong>👤 ${rec.studentName}</strong> - ${rec.time} - ${rec.dateStr}<br><small>📚 ${rec.stage} | ${rec.shift}</small></div>`).join(''); }
+
+    async function registerAttendance(student) {
+        const today = new Date().toLocaleDateString('ar-EG'); const timeNow = new Date().toLocaleTimeString('ar-EG');
+        const alreadyExists = attendanceRecords.some(rec => rec.studentId === student.id && rec.dateStr === today);
+        if(alreadyExists) { showNotif(`⚠️ ${student.name} مسجل حضورياً بالفعل اليوم`); return false; }
+        const record = { id: `${student.id}_${Date.now()}`, studentId: student.id, studentName: student.name, stage: student.stage, shift: student.shift, dateStr: today, time: timeNow, timestamp: Date.now() };
+        attendanceRecords.push(record); await saveAttendanceToFirebase(record); updateTodayCount(); updateFullLogs(); updateRecentLogs(); showNotif(`✅ تم تسجيل حضور: ${student.name} - ${timeNow}`); return true;
+    }
+
+    function syncFromFirebase() { loadStudentsFromFirebase(); loadAttendanceFromFirebase(); if(currentUserRole === 'admin') loadTeachersFromFirebase(); showNotif("🔄 تمت المزامنة مع Firebase"); }
+
+    async function initModels() { document.getElementById('loadingOverlay').style.display = 'flex'; try { const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model'; await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL); await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL); await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL); modelsLoaded = true; document.getElementById('loadingOverlay').style.display = 'none'; showNotif(`✅ النظام جاهز - ${studentsDB.length} طالب مسجل في السحاب`); } catch(e) { document.getElementById('loadingOverlay').style.display = 'none'; alert("خطأ في تحميل النماذج"); } }
+
+    // Function to switch camera for attendance
+    async function switchAttendanceCamera() {
+        if(!currentAttendanceStream) {
+            showNotif("⚠️ الرجاء تشغيل الكاميرا أولاً");
+            return;
+        }
+        currentAttendanceFacingMode = currentAttendanceFacingMode === "user" ? "environment" : "user";
+        await startAttendanceCamera();
+        showNotif(`🔄 تم التبديل إلى الكاميرا ${currentAttendanceFacingMode === "user" ? "الأمامية" : "الخلفية"}`);
+    }
+
+    async function startAttendanceCamera() { 
+        if(!modelsLoaded) { showNotif("الرجاء انتظار تحميل النماذج"); return; } 
+        if(currentAttendanceStream) stopAttendanceCamera(); 
+        try { 
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: { exact: currentAttendanceFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } 
+            }); 
+            attendanceVideoElem = document.getElementById('attendanceVideo'); 
+            attendanceVideoElem.srcObject = stream; 
+            currentAttendanceStream = stream; 
+            attendanceVideoElem.onloadedmetadata = () => { 
+                const canvas = document.getElementById('overlayCanvas'); 
+                canvas.width = attendanceVideoElem.videoWidth; 
+                canvas.height = attendanceVideoElem.videoHeight; 
+                overlayCtx = canvas.getContext('2d'); 
+                document.getElementById('camStatus').innerText = "نشطة"; 
+                requestAnimationFrame(processAttendanceFrame); 
+            }; 
+            attendanceVideoElem.play(); 
+            showNotif("📷 الكاميرا تعمل - البيانات من السحاب"); 
+        } catch(e) { 
+            // Fallback to default if exact facing mode fails
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentAttendanceFacingMode } });
+                attendanceVideoElem.srcObject = stream;
+                currentAttendanceStream = stream;
+                attendanceVideoElem.onloadedmetadata = () => {
+                    const canvas = document.getElementById('overlayCanvas');
+                    canvas.width = attendanceVideoElem.videoWidth;
+                    canvas.height = attendanceVideoElem.videoHeight;
+                    overlayCtx = canvas.getContext('2d');
+                    document.getElementById('camStatus').innerText = "نشطة";
+                    requestAnimationFrame(processAttendanceFrame);
+                };
+                attendanceVideoElem.play();
+                showNotif("📷 الكاميرا تعمل - البيانات من السحاب");
+            } catch(err) {
+                alert("خطأ: " + e.message);
+            }
+        } 
+    }
+    
+    function stopAttendanceCamera() { if(currentAttendanceStream) { currentAttendanceStream.getTracks().forEach(t => t.stop()); currentAttendanceStream = null; } if(attendanceVideoElem) attendanceVideoElem.srcObject = null; document.getElementById('camStatus').innerText = "متوقفة"; const canvas = document.getElementById('overlayCanvas'); if(canvas && canvas.getContext) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); }
+    
+    async function processAttendanceFrame() { if(!attendanceVideoElem || !attendanceVideoElem.videoWidth || !currentAttendanceStream) { requestAnimationFrame(processAttendanceFrame); return; } if(processingFrame) { requestAnimationFrame(processAttendanceFrame); return; } processingFrame = true; try { const video = attendanceVideoElem; const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptors(); const canvas = document.getElementById('overlayCanvas'); const ctx = overlayCtx; ctx.clearRect(0, 0, canvas.width, canvas.height); document.getElementById('faceCount').innerText = detections.length; for(const det of detections) { const box = det.detection.box; let faceArray = Array.from(det.descriptor); let recognitionResult = recognizeFace(faceArray); let isRecognized = recognitionResult.recognized; let matchedStudent = recognitionResult.student; let similarity = recognitionResult.similarity; if(isRecognized && matchedStudent && autoAttendance && (currentUserRole === 'admin' || currentUserRole === 'teacher')) { ctx.strokeStyle = "#22c55e"; ctx.fillStyle = "#22c55ecc"; const todayStr = new Date().toLocaleDateString('ar-EG'); const now = Date.now(); const lastTime = lastAttendanceTime[matchedStudent.id] || 0; if(now - lastTime > 8000) { const alreadyRegistered = attendanceRecords.some(rec => rec.studentId === matchedStudent.id && rec.dateStr === todayStr); if(!alreadyRegistered) { await registerAttendance(matchedStudent); lastAttendanceTime[matchedStudent.id] = now; } } } else { ctx.strokeStyle = "#ef4444"; ctx.fillStyle = "#ef4444cc"; } ctx.lineWidth = 3; ctx.strokeRect(box.x, box.y, box.width, box.height); let nameText = isRecognized && matchedStudent ? `✅ ${matchedStudent.name} (${Math.round(similarity * 100)}%)` : `❌ غير معروف - غير مسجل`; ctx.font = "bold 14px 'Segoe UI'"; const textWidth = ctx.measureText(nameText).width + 15; ctx.fillRect(box.x, box.y - 30, textWidth, 25); ctx.fillStyle = "white"; ctx.fillText(nameText, box.x + 8, box.y - 12); } } catch(e) { console.warn(e); } processingFrame = false; requestAnimationFrame(processAttendanceFrame); }
+    
+    function toggleAutoMode() { autoAttendance = !autoAttendance; document.getElementById('autoModeText').innerText = autoAttendance ? "مفعل" : "معطل"; showNotif(`التسجيل التلقائي ${autoAttendance ? 'مفعل' : 'معطل'}`); }
+    
+    // Switch camera for registration
+    async function switchRegCamera() {
+        if(!regStream) {
+            showNotif("⚠️ الرجاء تشغيل الكاميرا أولاً");
+            return;
+        }
+        currentRegFacingMode = currentRegFacingMode === "user" ? "environment" : "user";
+        await startRegCamera();
+        showNotif(`🔄 تم التبديل إلى الكاميرا ${currentRegFacingMode === "user" ? "الأمامية" : "الخلفية"}`);
+    }
+    
+    async function startRegCamera() { 
+        if(!modelsLoaded) { showNotif("النماذج لم تكتمل"); return; } 
+        if(regStream) regStream.getTracks().forEach(t=>t.stop()); 
+        try { 
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: { exact: currentRegFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } } 
+            }); 
+            const regVideoElem = document.getElementById('regVideo'); 
+            regVideoElem.srcObject = stream; 
+            regStream = stream; 
+            regVideoElem.style.display = 'block'; 
+            document.getElementById('regCanvasDisplay').style.display = 'none'; 
+            document.getElementById('captureBtn').disabled = false; 
+            document.getElementById('retakeBtn').disabled = true; 
+            document.getElementById('saveStudentBtn').disabled = true; 
+            showNotif("📷 الكاميرا جاهزة"); 
+        } catch(e) { 
+            // Fallback
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentRegFacingMode } });
+                const regVideoElem = document.getElementById('regVideo');
+                regVideoElem.srcObject = stream;
+                regStream = stream;
+                regVideoElem.style.display = 'block';
+                document.getElementById('regCanvasDisplay').style.display = 'none';
+                document.getElementById('captureBtn').disabled = false;
+                document.getElementById('retakeBtn').disabled = true;
+                document.getElementById('saveStudentBtn').disabled = true;
+                showNotif("📷 الكاميرا جاهزة");
+            } catch(err) {
+                alert("خطأ: " + e.message);
+            }
+        } 
+    }
+    
+    async function captureStudentFace() { const videoElem = document.getElementById('regVideo'); const canvas = document.getElementById('regCanvasDisplay'); canvas.width = videoElem.videoWidth; canvas.height = videoElem.videoHeight; const ctx = canvas.getContext('2d'); ctx.drawImage(videoElem, 0, 0, canvas.width, canvas.height); try { const detection = await faceapi.detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 512 })).withFaceLandmarks().withFaceDescriptor(); if(!detection) { showNotif("⚠️ لم يتم اكتشاف وجه!"); return; } capturedDescriptor = Array.from(detection.descriptor); capturedImageData = canvas.toDataURL('image/jpeg', 0.95); videoElem.style.display = 'none'; canvas.style.display = 'block'; document.getElementById('captureBtn').disabled = true; document.getElementById('retakeBtn').disabled = false; document.getElementById('saveStudentBtn').disabled = false; showNotif("✅ تم التقاط الوجه!"); } catch(e) { showNotif("خطأ: " + e.message); } }
+    function retakePhoto() { const canvas = document.getElementById('regCanvasDisplay'); const videoElem = document.getElementById('regVideo'); canvas.style.display = 'none'; videoElem.style.display = 'block'; document.getElementById('captureBtn').disabled = false; document.getElementById('retakeBtn').disabled = true; document.getElementById('saveStudentBtn').disabled = true; capturedDescriptor = null; capturedImageData = null; showNotif("🔄 إعادة المحاولة"); }
+    async function saveNewStudentToFirebase() { if(currentUserRole !== 'admin') { showNotif("⚠️ فقط المدير يمكنه إضافة طلاب جدد"); return; } const name = document.getElementById('studentName').value.trim(); const stage = document.getElementById('studentStage').value; const shift = document.getElementById('studentShift').value; if(!name || !stage || !shift) { showNotif("⚠️ الرجاء تعبئة جميع الحقول"); return; } if(!capturedDescriptor) { showNotif("⚠️ يجب التقاط صورة الوجه أولاً"); return; } if(studentsDB.some(s => s.name.toLowerCase() === name.toLowerCase())) { showNotif("⚠️ هذا الطالب مسجل مسبقاً!"); return; } const newId = `STU_${Date.now()}_${Math.floor(Math.random()*10000)}`; const newStudent = { id: newId, name: name, stage: stage, shift: shift, descriptor: capturedDescriptor, imageDataURL: capturedImageData, createdAt: new Date().toISOString() }; await saveStudentToFirebase(newStudent); document.getElementById('studentName').value = ''; document.getElementById('studentStage').value = ''; document.getElementById('studentShift').value = ''; retakePhoto(); if(regStream) { regStream.getTracks().forEach(t => t.stop()); regStream = null; } }
+    function refreshStudentsList() { const container = document.getElementById('studentsGridContainer'); if(!studentsDB.length) { container.innerHTML = '<div style="text-align:center; color:#94a3b8;">📭 لا يوجد طلاب مسجلين</div>'; return; } container.innerHTML = studentsDB.map(s => `<div class="student-card"><img src="${s.imageDataURL || 'https://ui-avatars.com/api/?background=3b82f6&color=fff&name='+encodeURIComponent(s.name)}" class="student-img"><div class="student-name">${s.name}</div><div class="student-info">📚 ${s.stage} | 🕒 ${s.shift}</div>${currentUserRole === 'admin' ? `<button class="btn btn-danger" style="margin-top:10px; padding:5px 14px; font-size:0.75rem;" onclick="deleteStudent('${s.id}')">🗑️ حذف</button>` : ''}</div>`).join(''); }
+    async function deleteStudent(id) { if(currentUserRole !== 'admin') return; const student = studentsDB.find(s => s.id === id); if(confirm(`⚠️ حذف ${student?.name}؟`)) { const snapshot = await database.ref('students').once('value'); const data = snapshot.val(); for(let key in data) { if(data[key].id === id) { await database.ref(`students/${key}`).remove(); break; } } await loadStudentsFromFirebase(); showNotif(`🗑️ تم حذف ${student?.name}`); } }
+    async function clearAllStudents() { if(currentUserRole !== 'admin') return; if(confirm("⚠️ تحذير: حذف جميع الطلاب؟")) { await deleteAllStudentsFromFirebase(); } }
+    function exportAttendanceExcel() { if(attendanceRecords.length === 0) { showNotif("لا توجد سجلات"); return; } const exportData = attendanceRecords.map(rec => ({ "التاريخ": rec.dateStr, "الوقت": rec.time, "اسم الطالب": rec.studentName, "المرحلة": rec.stage, "الدوام": rec.shift })); const ws = XLSX.utils.json_to_sheet(exportData); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "سجل الحضور"); XLSX.writeFile(wb, `حضور_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.xlsx`); showNotif("📊 تم التصدير"); }
+    function showNotif(msg) { const notif = document.getElementById('notificationMsg'); notif.innerText = msg; notif.style.display = "block"; setTimeout(() => notif.style.display = "none", 3000); }
+    function showSection(id) { document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active')); document.getElementById(id).classList.add('active'); if(id === 'studentsTab') refreshStudentsList(); if(id === 'logsTab') updateFullLogs(); if(id === 'teachersTab' && currentUserRole === 'admin') loadTeachersFromFirebase(); }
+    function logout() { stopAttendanceCamera(); if(regStream) regStream.getTracks().forEach(t => t.stop()); localStorage.removeItem('attendance_logged'); localStorage.removeItem('userRole'); localStorage.removeItem('teacherData'); document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('mainApp').classList.remove('active'); }
+    
+    window.onload = () => {
+        const savedRole = localStorage.getItem('userRole');
+        const savedTeacherData = localStorage.getItem('teacherData');
+        if(localStorage.getItem('attendance_logged') === 'true' && savedRole) {
+            if(savedRole === 'admin') {
+                currentUserRole = 'admin';
+                currentTeacherData = null;
+                completeLogin('admin', 'مدير النظام');
+            } else if(savedRole === 'teacher' && savedTeacherData) {
+                currentUserRole = 'teacher';
+                currentTeacherData = JSON.parse(savedTeacherData);
+                completeLogin('teacher', `أستاذ (${currentTeacherData.subject})`);
+            }
+        }
+    };
+    window.onbeforeunload = () => { stopAttendanceCamera(); if(regStream) regStream.getTracks().forEach(t => t.stop()); };
+</script>
+</body>
+</html>
